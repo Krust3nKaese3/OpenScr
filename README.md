@@ -16,7 +16,7 @@ Wer eine OpenScrapp in einem eigenen Repository schreibt, gibt der KI diesen Ein
 
 ### v1.0 Capabilities
 
-- **Load OpenScrapps from GitHub**: Add public GitHub repository URLs to fetch and run OpenScrapps (typed URL, in-app QR scan, or an OpenScr add-link)
+- **Load OpenScrapps from GitHub**: Add a repository by typed URL, in-app QR scan, or an OpenScr add-link. Public repos work without a login. Private repos work after GitHub sign-in (device flow or a personal token); the token is sent only to GitHub.
 - **QR install**: Scan a QR code in the app, or open an add-link with the system camera (see below)
 - **Sandboxed WebView Execution**: Each OpenScrapp runs in its own isolated WebView with controlled access to native capabilities
 - **Permission System**: User consent prompts for requested permissions with fine-grained control
@@ -48,7 +48,7 @@ OpenScrapps can request access to the following through the permission system:
 - **HTTP**: Network requests to external APIs
 - **Bluetooth**: Scan, connect, and disconnect Bluetooth devices
 - **Notifications**: Schedule local notifications
-- **Camera**: Camera access (requires additional UI integration)
+- **Camera**: In-app QR scan and `camera.takePicture` / `camera.scanQr` (JPEG data URI or the scanned text; nothing is saved to the photo library). No microphone.
 - **Sensors**: Accelerometer and gyroscope data
 - **Vibration**: Haptic feedback
 
@@ -629,31 +629,29 @@ everyapp/
 
 ## Future Roadmap
 
-**Not implemented in v1** but architecture supports:
+These are **not in the product today**. This is not a promise that they will be built:
 
-- SQLite/database access
+- SQLite / database access
 - In-app purchases
-- Private repositories with token authentication
-- File system access
-- Geolocation
-- Audio recording/playback
-- WebSocket support
-- App marketplace/discovery
-- Code signing and verification
-- Sandboxed execution limits (CPU/memory)
+- General device file-system access (`share.exportFile` can hand one cache file to the system share sheet)
+- Geolocation / GPS
+- Microphone / audio recording (WebView playback and Spotify control already exist)
+- A general WebSocket API for OpenScrapps (browser guests in local multiplayer already use WebSockets)
+- A public app marketplace (Android has a curated Empfohlen catalog)
+- Code signing and verification of OpenScrapp packages
+- Sandboxed execution limits (CPU / memory)
 
 ## Limitations
 
 ### Current Limitations
 
-- **Public repositories only**: No authentication for private repos
-- **No marketplace**: Repos are added by URL, in-app QR scan, or an add-link — there is no discovery UI
-- **Basic error handling**: Network errors may not be fully user-friendly
-- **Camera integration incomplete**: Requires additional native camera UI component
-- **iOS** runs only repositories owned by the signed-in account, with the shorter bridge described above
-- **Single branch**: Always fetches from `main` branch
-- **No updates**: Apps are cached; changes require re-adding the repository
-- **Mini-app size**: At most 500 files, 40 MB total, and 15 MB per file, from the public `main` branch. `node_modules` is not downloaded
+- **Private repositories** work after GitHub sign-in (device flow or a personal token). The token is sent only to GitHub. On iOS, only repositories that account owns. On Android, private repos also need that token; adding a foreign public repo still shows a warning.
+- **No public marketplace**: Android has the curated Empfohlen catalog. iOS has no catalog. Otherwise add by URL, QR, or add-link.
+- **Network errors** can still be rough.
+- **iOS** runs only repositories owned by the signed-in account, with the shorter bridge described above. Local multiplayer on iOS is not in the current App Store build.
+- **Single branch**: Install and update always use `main`.
+- **Updates**: ⟳ refreshes to the latest commit of `main` and keeps that OpenScrapp’s storage. Re-adding is not required.
+- **Mini-app size**: At most 500 files, 40 MB total, and 15 MB per file. `node_modules` is not downloaded.
 
 ### Security Considerations
 
@@ -688,13 +686,7 @@ everyapp/
 
 ## Contributing
 
-Contributions are welcome! Areas for improvement:
-
-- Enhanced error handling
-- Asset bundling and caching
-- Private repository support
-- App discovery/marketplace
-- Automated testing
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, run tests, and open a pull request.
 
 ## License
 
