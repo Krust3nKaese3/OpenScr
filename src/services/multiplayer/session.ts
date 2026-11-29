@@ -749,12 +749,16 @@ async function saveGuestName(session: LiveSession, link: MpLink, added: { req: s
 
 async function shareNames(session: LiveSession): Promise<void> {
   if (session.role !== 'host') return;
-  const rows = await listPlayers();
-  const names = rows.slice(0, 100).map((row) => ({ id: row.id, name: row.name, tag: row.tag || '' }));
-  const text = encodeFrame({ t: 'names', names });
-  session.links.forEach((link) => {
-    if (link.browser) link.send(text);
-  });
+  try {
+    const rows = await listPlayers();
+    const names = rows.slice(0, 100).map((row) => ({ id: row.id, name: row.name, tag: row.tag || '' }));
+    const text = encodeFrame({ t: 'names', names });
+    session.links.forEach((link) => {
+      if (link.browser) link.send(text);
+    });
+  } catch {
+    /* Roster storage can fail; the room still works. */
+  }
 }
 
 setRosterHook(() => {
