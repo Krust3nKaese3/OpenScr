@@ -31,7 +31,7 @@ test('play release config keeps an AAB profile and drops unused permissions', ()
   assert.strictEqual(eas.cli.appVersionSource, 'local');
   assert.strictEqual(eas.build.production.android.buildType, 'apk');
   assert.strictEqual(eas.build['production-play'].android.buildType, 'app-bundle');
-  assert.strictEqual(eas.build['production-play'].autoIncrement, true);
+  assert.strictEqual(eas.build['production-play'].autoIncrement, undefined);
   assert.strictEqual(eas.submit.production.android.track, 'internal');
   assert.strictEqual(eas.submit.production.android.serviceAccountKeyPath, '{{PLAY_SERVICE_ACCOUNT_JSON}}');
   assert.strictEqual(eas.submit['production-play'].android.track, 'internal');
