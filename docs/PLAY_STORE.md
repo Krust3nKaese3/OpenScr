@@ -166,17 +166,17 @@ In einer Rückfrage zu „Device and Network Abuse“ / ausführbarem Code so an
 
 ## Release-Konfiguration
 
-- `expo.version`: `1.0.0`
-- `android.versionCode`: `1`
-- `cli.appVersionSource`: `local`
+- `expo.version`: `1.1.0`
+- `android.versionCode`: `3` (bereits auf dem internen Play-Track als Release 1.1.0)
+- `cli.appVersionSource`: `local` — der `versionCode` steht nur in `app.json`. EAS ändert ihn nicht.
 - Profil `production`: bleibt **APK** (Sideload).
-- Profil `production-play`: **AAB** (`buildType: app-bundle`), dieselben Variablen wie `production` (kein `CATALOG_ONLY`), `autoIncrement: true`.
+- Profil `production-play`: **AAB** (`buildType: app-bundle`), dieselben Variablen wie `production` (kein `CATALOG_ONLY`). **Kein** `autoIncrement`.
 - `targetSdkVersion`: **36** über `expo-build-properties`. Seit dem 31. August 2026, und nach dem Ende der Verlängerung am 1. November 2026, verlangt Play für neue Apps API 36.
 - `submit.production.android.track`: `internal`
 - `submit.production.android.serviceAccountKeyPath`: `{{PLAY_SERVICE_ACCOUNT_JSON}}`
 - Dieselbe Submit-Angabe liegt unter `submit.production-play`, damit das Profil zum AAB-Build passt.
 
-Bei `appVersionSource: local` und `autoIncrement: true` erhöht EAS den `versionCode` im Projekt vor dem Build. Der erste `production-play`-Build wird dadurch **versionCode 2**, nicht 1. Wer mit 1 in den Store will, setzt `autoIncrement` für diesen einen Build auf `false` und danach wieder auf `true`. Die Änderung muss committet werden, sonst zählt der nächste Build wieder bei 1 und Play lehnt das Duplikat ab. `version` (die 1.0.0) erhöht `autoIncrement` nicht.
+**Nächster Play-Upload:** Vor dem Build `android.versionCode` in `app.json` auf **mindestens 4** setzen und in demselben Commit die Zahl in `tests/releaseConfig.test.js` mitziehen. Sonst lehnt Play ein Duplikat ab, oder der Lock-Test wird rot. `expo.version` (1.1.0) ändert sich dadurch nicht automatisch. Nach einem Upload die neue Zahl hier und im Test festhalten. Einen bereits verwendeten `versionCode` nicht wiederverwenden und nicht senken.
 
 Build und Submit macht EveryMan lokal, nicht diese Änderung:
 
@@ -211,6 +211,6 @@ Persönliche Play-Konten, die nach dem 13. November 2023 angelegt wurden, brauch
 - Meldungen und Datenschutzanfragen gehen an krust3nkaese3@gmail.com.
 - Freie GitHub-Repositories im Play-Build oder nur Katalog (`production-catalog`), falls die Prüfung den nachgeladenen Code ablehnt.
 - WLAN-Name braucht Standortberechtigungen, die dieser Release nicht enthält.
-- Der erste AAB bekommt mit `autoIncrement` den `versionCode` 2.
+- Der nächste Play-AAB braucht in `app.json` einen `versionCode` von mindestens 4, manuell gesetzt, ohne `autoIncrement`.
 - Screenshots, Feature-Grafik und das Vordergrunddienst-Video entstehen am Gerät.
 - Der Text ist ein Entwurf und ersetzt keine anwaltliche Prüfung.

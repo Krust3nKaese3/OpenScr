@@ -33,7 +33,6 @@
       }
     },
     "production-play": {
-      "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
       },
