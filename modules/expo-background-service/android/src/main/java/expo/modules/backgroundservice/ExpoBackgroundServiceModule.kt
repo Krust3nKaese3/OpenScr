@@ -18,6 +18,21 @@ class ExpoBackgroundServiceModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ExpoBackgroundService")
 
+    Events("onLockscreenAction")
+
+    OnCreate {
+      LockscreenHub.listener = { id ->
+        sendEvent("onLockscreenAction", mapOf("id" to id))
+      }
+    }
+
+    OnDestroy {
+      if (LockscreenHub.listener != null) {
+        // Keep delivering until the process dies; hide if the module is torn down.
+        appContext.reactContext?.let { LockscreenHub.hide(it) }
+      }
+    }
+
     AsyncFunction("startService") { promise: Promise ->
       try {
         val context = appContext.reactContext ?: run {
@@ -121,6 +136,39 @@ class ExpoBackgroundServiceModule : Module() {
       if (!enabled) leftWhileScreenOn = false
       applyOverLock(activity, enabled && !leftWhileScreenOn)
       true
+    }
+
+    Function("lockscreenIsSupported") { true }
+
+    AsyncFunction("lockscreenShow") { json: String, promise: Promise ->
+      try {
+        val context = appContext.reactContext ?: appContext.currentActivity
+        if (context == null) {
+          promise.reject("NO_CONTEXT", "React context not available", null); return@AsyncFunction
+        }
+        LockscreenHub.attach(context)
+        appContext.currentActivity?.let { LockscreenHub.noteActivity(it) }
+        LockscreenHub.listener = { id ->
+          sendEvent("onLockscreenAction", mapOf("id" to id))
+        }
+        LockscreenHub.show(context, json)
+        promise.resolve(true)
+      } catch (e: Exception) {
+        promise.reject("LOCKSCREEN_SHOW_FAILED", "${e.javaClass.simpleName}: ${e.message}", e)
+      }
+    }
+
+    AsyncFunction("lockscreenHide") { promise: Promise ->
+      try {
+        val context = appContext.reactContext ?: appContext.currentActivity
+        if (context == null) {
+          promise.reject("NO_CONTEXT", "React context not available", null); return@AsyncFunction
+        }
+        LockscreenHub.hide(context)
+        promise.resolve(true)
+      } catch (e: Exception) {
+        promise.reject("LOCKSCREEN_HIDE_FAILED", e.message, e)
+      }
     }
 
     Function("setOverLockNotice") { appId: String, title: String, action: String, enabled: Boolean ->

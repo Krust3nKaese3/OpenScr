@@ -754,6 +754,13 @@ export const GUEST_SHIM_SOURCE = `(function () {
       acquire: function () { return Promise.resolve({ on: false }); },
       release: function () { return Promise.resolve({ on: false }); },
     },
+    lockscreen: {
+      isSupported: function () { return Promise.resolve(false); },
+      show: function () { return Promise.resolve({ ok: false, supported: false }); },
+      update: function () { return Promise.resolve({ ok: false, supported: false }); },
+      hide: function () { return Promise.resolve({ ok: true }); },
+      onAction: function () { return function () {}; },
+    },
   };
   window.OpenScrBridge = bridge;
   window.EveryAppBridge = bridge;

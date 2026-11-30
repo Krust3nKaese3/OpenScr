@@ -385,6 +385,17 @@ export class BridgeMessageHandler {
             sources: () => sendMessage('songHistory.sources', []),
             clear: () => sendMessage('songHistory.clear', []),
           },
+          lockscreen: {
+            isSupported: () => sendMessage('lockscreen.isSupported', []),
+            show: (input) => sendMessage('lockscreen.show', [input || {}]),
+            update: (input) => sendMessage('lockscreen.update', [input || {}]),
+            hide: () => sendMessage('lockscreen.hide', []),
+            onAction: (callback) => {
+              const wrapped = (data) => callback(data && data.id != null ? data.id : data);
+              window.OpenScrBridge.events.on('lockscreen.action', wrapped);
+              return () => window.OpenScrBridge.events.off('lockscreen.action', wrapped);
+            },
+          },
           keepAwake: {
             acquire: () => sendMessage('screen.keepAwake', [true]),
             release: () => sendMessage('screen.keepAwake', [false]),
