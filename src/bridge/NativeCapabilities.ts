@@ -86,6 +86,13 @@ import {
   type SongListQuery,
 } from '../services/songHistory';
 import { requestCameraCapture } from '../services/cameraCapture';
+import {
+  hideLockscreen,
+  isLockscreenSupported,
+  setLockscreenActionSink,
+  showLockscreen,
+  updateLockscreen,
+} from '../services/lockscreenControl';
 import { EXPORT_MIME_DEFAULT, safeExportFileName } from '../services/shareExport';
 import { NOTIFICATION_APP_KEY, notificationTitle } from '../services/scrappNotify';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -106,6 +113,7 @@ export class NativeCapabilities {
   private bluetoothConnectedSub: any;
   private bluetoothDisconnectedSub: any;
   private stopSpotify: (() => void) | null = null;
+  private stopLockscreen: (() => void) | null = null;
 
   constructor(appId: string, profile?: { name?: string; repoUrl?: string }) {
     configureMultiplayer({
@@ -120,6 +128,8 @@ export class NativeCapabilities {
       repoUrl: profile?.repoUrl || '',
     };
     this.eventEmitter = new EventEmitter();
+    this.stopLockscreen = () => setLockscreenActionSink(null);
+    setLockscreenActionSink((id) => this.eventEmitter.emit('lockscreen.action', { id }));
     if (Platform.OS === 'web') {
       this.stopSpotify = subscribeWebDev((event, data) => {
         this.eventEmitter.emit(event, data);
@@ -151,6 +161,9 @@ export class NativeCapabilities {
   cleanup() {
     this.stopSpotify?.();
     this.stopSpotify = null;
+    this.stopLockscreen?.();
+    this.stopLockscreen = null;
+    void hideLockscreen(this.appId);
     this.bluetoothConnectedSub?.remove();
     this.bluetoothDisconnectedSub?.remove();
     void detachMultiplayer(this.appId);
@@ -573,6 +586,13 @@ export class NativeCapabilities {
     endRoom: () => endRoom(this.appId),
     live: () => liveMultiplayer(this.appId),
     resume: () => resumeMultiplayer(this.appId, (event, data) => this.eventEmitter.emit(event, data)),
+  };
+
+  lockscreen = {
+    isSupported: async () => isLockscreenSupported(),
+    show: (input: { title?: unknown; text?: unknown; actions?: unknown }) => showLockscreen(this.appId, input || {}),
+    update: (input: { title?: unknown; text?: unknown; actions?: unknown }) => updateLockscreen(this.appId, input || {}),
+    hide: () => hideLockscreen(this.appId),
   };
 
   songHistory = {

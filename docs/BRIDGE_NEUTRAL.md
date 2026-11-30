@@ -114,3 +114,57 @@ async function recentSongButtons(searchInput) {
   }
 }
 ```
+
+## lockscreen
+
+Steuerung über eine Benachrichtigung auf dem Sperrbildschirm, solange die OpenScrapp offen ist. Die API hängt an `window.OpenScrBridge.lockscreen` (dasselbe Objekt wie `EveryAppBridge`) und gilt auch für Add-ons in derselben WebView. Der Host zeigt nur den Titel, den Text und die Beschriftungen, die die OpenScrapp übergibt; er ergänzt selbst keine Songtitel. Song raten darf deshalb keine Titel oder Künstlernamen in die Anzeige schreiben.
+
+Die Kategorie `lockscreen` braucht keine Zustimmung und keinen Eintrag in `openscr.json`. Beim ersten `show` fragt Android 13+ die Systemberechtigung `POST_NOTIFICATIONS`. Die Anzeige gehört nur der gerade offenen OpenScrapp: ein zweites `show` ersetzt sie, `update`/`hide` einer anderen OpenScrapp werden abgelehnt bzw. ignoriert, und beim Schließen der OpenScrapp oder beim Beenden der App verschwindet die Meldung. Im Browser-Gast und auf iOS sowie in einem älteren Android-Build ohne das native Modul liefert `isSupported()` `false`; `show` und `update` antworten `{ ok: false, supported: false }`, `hide` ist ein No-op, `onAction` registriert, feuert aber nicht.
+
+Android zeigt an einer Benachrichtigung höchstens drei Aktionstasten. Mehr als drei Aktionen blättert der Host von selbst (`Weitere` / `Zurück`). Eine Aktion darf `choices: [{ id, label }]` tragen: Tippen öffnet eine zweite Stufe mit der Auswahlliste, ebenfalls mit Blättern, und `Zurück` kehrt zur ersten Stufe zurück. Die Kennungen `__ls_more`, `__ls_prev` und `__ls_back` sind dafür reserviert und kommen nicht in `onAction` an. Die Callbacks bleiben auch dann erreichbar, wenn die WebView im Hintergrund liegt oder das Display gesperrt ist: ein Vordergrunddienst hält den Prozess, und der Host weckt die Timer der WebView.
+
+| Methode | Rückgabe |
+| --- | --- |
+| `lockscreen.isSupported()` | `true` nur auf Android mit dem nativen Modul |
+| `lockscreen.show({ title, text?, actions? })` | `{ ok: true, paged, actions, visible }` oder `{ ok: false, supported: false }` |
+| `lockscreen.update({ title, text?, actions? })` | wie `show`; ohne aktive Anzeige derselben OpenScrapp verhält es sich wie `show` |
+| `lockscreen.hide()` | `{ ok: true }` |
+| `lockscreen.onAction(cb)` | Abbestellfunktion; `cb` erhält die Aktionskennung als Text |
+
+`title` ist Pflicht, höchstens 80 Zeichen. `text` höchstens 240, Aktionskennung 64, Beschriftung 24, höchstens 32 Aktionen und 32 Einträge je Auswahlliste. Steuerzeichen werden entfernt. Die Benachrichtigung nutzt einen leisen Kanal mit Sichtbarkeit `PUBLIC`, damit sie auf dem Sperrbildschirm erscheint.
+
+### Beispiel
+
+```javascript
+const bridge = window.OpenScrBridge;
+if (!(await bridge.lockscreen.isSupported())) return;
+
+const stop = bridge.lockscreen.onAction((id) => {
+  if (id === 'buzz') buzz();
+  else if (id.startsWith('player:')) pickPlayer(id.slice(7));
+  else if (id === 'yes') markCorrect();
+  else if (id === 'no') markWrong();
+  else if (id === 'next') startNextSong();
+});
+
+await bridge.lockscreen.show({
+  title: 'Song raten',
+  text: 'Spiel läuft',
+  actions: [
+    { id: 'buzz', label: 'Buzzer' },
+    {
+      id: 'who',
+      label: 'Wer?',
+      choices: players.map((p) => ({ id: 'player:' + p.id, label: p.name })),
+    },
+    { id: 'yes', label: 'Richtig' },
+    { id: 'no', label: 'Falsch' },
+    { id: 'next', label: 'Nächster' },
+  ],
+});
+
+// Beim Spielende:
+await bridge.lockscreen.hide();
+stop();
+```
+

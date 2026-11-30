@@ -3,9 +3,10 @@
  * `events` is only the subscription channel; each event name has its own permission.
  * `screen` hält nur die Anzeige wach und ist ohne Extra-Zustimmung erlaubt.
  * `songHistory` ist eine gemeinsame Songliste auf dem Gerät, ebenfalls ohne Extra-Zustimmung.
+ * `lockscreen` ist die Sperrbildschirm-Steuerung, ebenfalls ohne Extra-Zustimmung in der OpenScrapp; Android fragt die Systemberechtigung für Benachrichtigungen beim Anzeigen.
  * Andere Kategorien bleiben zustimmungspflichtig.
  */
-export const FREE_CATEGORIES: string[] = ['screen', 'players', 'songHistory'];
+export const FREE_CATEGORIES: string[] = ['screen', 'players', 'songHistory', 'lockscreen'];
 
 export type PermissionChoice = 'allow' | 'ask' | 'deny';
 

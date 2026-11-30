@@ -76,6 +76,8 @@ test('Gastseite setzt die Brücke und merkt sich die Identität', () => {
   assert.match(GUEST_SHIM_SOURCE, /showHotspotQr/);
   assert.match(GUEST_SHIM_SOURCE, /acquire:\s*function/);
   assert.match(GUEST_SHIM_SOURCE, /release:\s*function/);
+  assert.match(GUEST_SHIM_SOURCE, /lockscreen:/);
+  assert.match(GUEST_SHIM_SOURCE, /isSupported: function \(\) \{ return Promise\.resolve\(false\); \}/);
   assert.match(GUEST_SHIM_SOURCE, /spotify:\s*null/);
   assert.match(GUEST_SHIM_SOURCE, /storage:\s*null/);
   assert.match(GUEST_SHIM_SOURCE, /name = \(savedNow && savedNow\.name\) \|\| 'Gast';\s*connect\(\)/);

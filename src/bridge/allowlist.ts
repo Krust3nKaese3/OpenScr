@@ -24,7 +24,7 @@ const NET_RATE: RateRule = { max: 12, windowMs: 10_000 };
 const SONG_ADD_RATE: RateRule = { max: 30, windowMs: 60_000 };
 
 export interface MethodSpec {
-  category: Permission | 'events' | 'screen' | 'players' | 'songHistory';
+  category: Permission | 'events' | 'screen' | 'players' | 'songHistory' | 'lockscreen';
   action: string;
   rate: RateRule;
   validate: (args: unknown[]) => unknown[];
@@ -308,6 +308,34 @@ function songList(args: unknown[]): unknown[] {
   }];
 }
 
+function lockscreenActionRow(value: unknown, label: string, depth: number): Record<string, unknown> {
+  const raw = plainObject(value, label, 8_000);
+  const id = str(raw.id, 'Aktion', 64);
+  if (id.startsWith('__ls_')) throw new Error('Aktionskennung ist reserviert.');
+  const actionLabel = str(raw.label, 'Beschriftung', 24);
+  if (!id.trim() || !actionLabel.trim()) throw new Error(`${label} braucht eine Kennung und eine Beschriftung.`);
+  const row: Record<string, unknown> = { id, label: actionLabel };
+  if (raw.choices == null) return row;
+  if (depth >= 1) throw new Error('Auswahllisten dürfen nicht verschachtelt sein.');
+  if (!Array.isArray(raw.choices)) throw new Error('Auswahlliste muss eine Liste sein.');
+  if (raw.choices.length > 32) throw new Error('Auswahlliste ist zu lang.');
+  row.choices = raw.choices.map((item, index) => lockscreenActionRow(item, `Auswahl ${index + 1}`, depth + 1));
+  return row;
+}
+
+function lockscreenShow(args: unknown[]): unknown[] {
+  exact(args, 1, 1);
+  const raw = plainObject(args[0], 'Anzeige', 16_000);
+  const title = str(raw.title, 'Titel', 80);
+  if (!title.trim()) throw new Error('Titel fehlt.');
+  const text = raw.text == null ? '' : str(raw.text, 'Text', 240);
+  if (raw.actions == null) return [{ title, text, actions: [] }];
+  if (!Array.isArray(raw.actions)) throw new Error('Aktionen müssen eine Liste sein.');
+  if (raw.actions.length > 32) throw new Error('Zu viele Aktionen.');
+  const actions = raw.actions.map((item, index) => lockscreenActionRow(item, `Aktion ${index + 1}`, 0));
+  return [{ title, text, actions }];
+}
+
 function multiplayerBinary(args: unknown[]): unknown[] {
   exact(args, 1, 1);
   const raw = plainObject(args[0], 'Binärdaten', 400_000);
@@ -484,6 +512,11 @@ const BRIDGE_METHODS: Record<string, MethodSpec> = {
   'songHistory.sources': method({ category: 'songHistory', action: 'sources', validate: none }),
   'songHistory.clear': method({ category: 'songHistory', action: 'clear', validate: none }),
 
+  'lockscreen.isSupported': method({ category: 'lockscreen', action: 'isSupported', validate: none }),
+  'lockscreen.show': method({ category: 'lockscreen', action: 'show', validate: lockscreenShow }),
+  'lockscreen.update': method({ category: 'lockscreen', action: 'update', validate: lockscreenShow }),
+  'lockscreen.hide': method({ category: 'lockscreen', action: 'hide', validate: none }),
+
   'players.list': method({ category: 'players', action: 'list', validate: none }),
   'players.add': method({ category: 'players', action: 'add', validate: (a) => (exact(a, 1, 1), [plainObject(a[0], 'Spieler', 500)]) }),
   'players.update': method({ category: 'players', action: 'update', validate: (a) => (exact(a, 1, 1), [plainObject(a[0], 'Spieler', 500)]) }),
@@ -508,6 +541,7 @@ export function bridgeMethodNames(): string[] {
 /** Events the WebView may subscribe to, and the permission each one needs. */
 export const BRIDGE_EVENTS: Record<string, Permission | null> = {
   'app.start': null,
+  'lockscreen.action': null,
   'bluetooth.connected': 'bluetooth',
   'bluetooth.disconnected': 'bluetooth',
   'spotify.connected': 'spotify',

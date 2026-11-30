@@ -17,6 +17,19 @@
       android:exported="false"
       android:foregroundServiceType="connectedDevice|dataSync" />
     <service
+      android:name="expo.modules.backgroundservice.LockscreenControlService"
+      android:enabled="true"
+      android:exported="false"
+      android:foregroundServiceType="dataSync" />
+    <receiver
+      android:name="expo.modules.backgroundservice.LockscreenActionReceiver"
+      android:enabled="true"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="expo.modules.backgroundservice.LOCKSCREEN_ACTION" />
+      </intent-filter>
+    </receiver>
+    <service
       android:name="expo.modules.backgroundservice.MacroHeadlessTaskService"
       android:enabled="true"
       android:exported="false"
