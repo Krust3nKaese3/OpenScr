@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 const site = path.join(root, 'docs/site');
 
 function read(name) {
-  const text = fs.readFileSync(path.join(site, name), 'utf8');
+  const text = fs.readFileSync(path.join(site, name), 'utf8').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   if (!text.endsWith('\n')) throw new Error(`${name} must end with a newline`);
   return text;
 }
